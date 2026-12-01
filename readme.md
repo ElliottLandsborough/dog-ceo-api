@@ -33,33 +33,11 @@
 
 ## Dependencies
 
-- php 8.3+
-- Symfony 6
-- modules
-- composer
+- PHP 8.4.1+ (CI and Docker use PHP 8.5)
+- Symfony 8
+- Composer
+- Run `composer check-platform-reqs` to verify required PHP extensions.
 - run `make build; make install; make test;` for unit tests
-
-Not sure that the yaml module is actually required below:
-
-```bash
-$ composer check-platform-reqs
-Checking platform requirements for packages in the vendor dir
-composer-plugin-api  2.3.0     success                                       
-composer-runtime-api 2.2.2     success                                       
-ext-ctype            8.1.12    success                                       
-ext-dom              20031129  success                                       
-ext-filter           8.1.12    success                                       
-ext-iconv            8.1.12    success                                       
-ext-json             8.1.12    success                                       
-ext-libxml           8.1.12    success                                       
-ext-mbstring         *         success provided by symfony/polyfill-mbstring 
-ext-phar             8.1.12    success                                       
-ext-tokenizer        8.1.12    success                                       
-ext-xml              8.1.12    success                                       
-ext-xmlwriter        8.1.12    success                                       
-ext-yaml             2.2.2     success                                       
-php                  8.1.12    success
-```
 
 ## Setup
 
@@ -323,34 +301,3 @@ The API returns different error messages for different scenarios:
 - **Number parameters are permissive**: Non-numeric values, zero, and negative numbers all default to 1 (no error). Only plain digits are accepted, so a value with a sign such as `+5` is also treated as invalid.
 - **Random count limits**: Random image count endpoints are capped at 1,000. Random breed and sub-breed lists are capped at the number of breeds or sub-breeds available.
 - **No pagination**: Endpoints like `/breed/{breed}/images` return all images at once (can be hundreds).
-
-## Beta/Unfinished Endpoints
-
-These endpoints might change in the future...
-
-**These are not currently supported.** Don't rely on them: depending on the URL, the API returns a 404 or treats `alt` as an invalid count and returns a single image URL without alt text.
-
-### Alt tags (beta)
-
-```
-https://dog.ceo/api/breeds/image/random/alt
-https://dog.ceo/api/breeds/image/random/1/alt
-https://dog.ceo/api/breeds/image/random/9/alt
-```
-
-```
-https://dog.ceo/api/breed/hound/images/alt
-https://dog.ceo/api/breed/hound/images/random/1/alt
-https://dog.ceo/api/breed/hound/images/random/9/alt
-```
-
-```
-https://dog.ceo/api/breed/hound/afghan/images/alt
-https://dog.ceo/api/breed/hound/afghan/images/random/alt
-```
-
-### XML Responses (beta, unfinished)
-
-Add 'Content-Type' request header containing 'application/xml' to any endpoint.
-
-The API currently ignores this header and always returns JSON.
