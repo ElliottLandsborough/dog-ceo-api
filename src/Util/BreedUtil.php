@@ -14,6 +14,10 @@ use Symfony\Contracts\Cache\ItemInterface;
 
 class BreedUtil
 {
+    private const MAX_INVALID_BREED_DISPLAY_LENGTH = 50;
+    private const MULTI_BREED_NOT_FOUND_MESSAGE =
+        'Breed not found (main breed does not exist or is invalid)';
+
     // empty vars
     protected FilesystemAdapter $cache;
     protected ClientInterface $client;
@@ -274,9 +278,15 @@ class BreedUtil
                 || preg_match('/\A[a-z]+\z/', $normalizedBreed) !== 1
                 || !array_key_exists($normalizedBreed, $allBreeds)
             ) {
-                return $this->setNotFoundResponse(
-                    "Breed '$breed' not found (main breed does not exist or is invalid)"
-                );
+                $this->responseCode = Response::HTTP_NOT_FOUND;
+                $this->response = (object) [
+                    'status'        => 'error',
+                    'message'       => self::MULTI_BREED_NOT_FOUND_MESSAGE,
+                    'code'          => $this->responseCode,
+                    'invalid_breed' => $this->sanitizeInvalidBreed($breed),
+                ];
+
+                return $this;
             }
 
             $subBreedsByBreed[$normalizedBreed] = (array) $allBreeds[$normalizedBreed];
@@ -289,6 +299,21 @@ class BreedUtil
         $this->responseCode = Response::HTTP_OK;
 
         return $this;
+    }
+
+    private function sanitizeInvalidBreed(string $breed): string
+    {
+        $sanitized = '';
+        foreach (str_split(strtolower($breed)) as $character) {
+            if ($character >= 'a' && $character <= 'z') {
+                $sanitized .= $character;
+                if (strlen($sanitized) === self::MAX_INVALID_BREED_DISPLAY_LENGTH) {
+                    break;
+                }
+            }
+        }
+
+        return $sanitized;
     }
 
     public function getAllSubBreedsRandomSingle(string $breed): ?object

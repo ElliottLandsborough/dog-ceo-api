@@ -165,6 +165,9 @@ List sub-breeds for multiple main breeds. Pass each breed as a repeated
 `breeds` query parameter. A breed without sub-breeds maps to an empty array.
 Requests accept up to 256 breed values and 32 KiB of query data.
 Missing or empty values return `400`; invalid or unknown breed names return `404`.
+Invalid-breed responses use a fixed message and include an `invalid_breed` field
+containing up to 50 lowercase ASCII letters from the rejected value. Other
+errors omit this field.
 
 ```bash
 curl --get \

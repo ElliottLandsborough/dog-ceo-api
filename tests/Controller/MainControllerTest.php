@@ -214,14 +214,30 @@ class MainControllerTest extends WebTestCase
 
     public function testGetMultipleSubBreedsRejectsInvalidBreeds(): void
     {
-        foreach (['notadog', 'bad-name', str_repeat('a', 65), '💥'] as $breed) {
+        $invalidBreeds = [
+            ['NOTADOG', 'notadog'],
+            ['bad-name', 'badname'],
+            ['hound123', 'hound'],
+            [str_repeat('a', 65), str_repeat('a', 50)],
+            ['💥', ''],
+            ["\0CONTROL", 'control'],
+        ];
+
+        foreach ($invalidBreeds as [$breed, $expectedInvalidBreed]) {
             $request = Request::create(
                 '/breeds/list/subbreeds?breeds='.rawurlencode($breed)
             );
             $response = $this->controller->getMultipleSubBreeds($request);
 
             $this->assertEquals(404, $response->getStatusCode());
-            $this->assertEquals('error', json_decode($response->getContent())->status);
+            $body = json_decode($response->getContent());
+            $this->assertEquals('error', $body->status);
+            $this->assertEquals(
+                'Breed not found (main breed does not exist or is invalid)',
+                $body->message
+            );
+            $this->assertEquals($expectedInvalidBreed, $body->invalid_breed);
+            $this->assertMatchesRegularExpression('/\A[a-z]{0,50}\z/', $body->invalid_breed);
         }
     }
 
@@ -236,7 +252,9 @@ class MainControllerTest extends WebTestCase
             $response = $this->controller->getMultipleSubBreeds(Request::create($uri));
 
             $this->assertEquals(400, $response->getStatusCode());
-            $this->assertEquals('error', json_decode($response->getContent())->status);
+            $body = json_decode($response->getContent());
+            $this->assertEquals('error', $body->status);
+            $this->assertObjectNotHasProperty('invalid_breed', $body);
         }
     }
 
