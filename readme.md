@@ -137,6 +137,8 @@ Get random breed including any sub breeds.
 
 Get 10 random breeds including any sub breeds.
 
+Returns at most as many breeds as exist.
+
 #### /breeds/list
 
 List all main breed names.
@@ -151,6 +153,8 @@ Get single random main breed.
 
 Get 10 random main breeds.
 
+Returns at most as many breeds as exist, in random order.
+
 ### Sub-Breed Operations
 
 #### /breed/{breed}/list
@@ -163,9 +167,13 @@ Returns array of sub-breed names without the main breed prefix. Returns empty ar
 
 List random sub breed.
 
+Returns 404 with "Breed not found (no sub breeds exist for this main breed)" if the breed has no sub-breeds.
+
 #### /breed/{breed}/list/random/10
 
 List 10 random sub breeds.
+
+Returns at most as many sub-breeds as the breed has, in random order. Returns 404 with "Breed not found (no sub breeds exist for this main breed)" if the breed has no sub-breeds.
 
 ### Breed Information
 
@@ -187,17 +195,18 @@ Note: Most sub-breeds return 404 with message "No info file for this breed exist
 
 Random image from any breed.
 
-The production Rust API chooses a main breed uniformly, then chooses an image
-from that breed's image pool (including its sub-breeds).
+The API chooses a main breed uniformly, then chooses an image from that
+breed's image pool (including its sub-breeds).
 
 #### /breeds/image/random/3
 
 Get 3 random images from any breed.
 
-Returns an array of image URLs. The production Rust API silently caps random
-image count requests at 1,000. The PHP implementation in this repository
-silently caps this endpoint at 50. Invalid numbers (non-numeric, zero, or
-negative) default to 1 image.
+Returns an array of unique image URLs in random order. Each image is picked the
+same way as `/breeds/image/random` (a breed is chosen uniformly first), so
+breeds with many photos are not over-represented. Requests are silently
+capped at 1,000 images. Invalid numbers (non-numeric, zero, or negative)
+default to 1 image.
 
 ### Breed Images
 
@@ -215,6 +224,8 @@ Get random image from a breed (and all its sub-breeds).
 
 Get 4 random images from a breed (and all its sub-breeds).
 
+Returns unique images in random order, capped at 1,000 and at the number of images the breed has.
+
 ### Sub-Breed Images
 
 #### /breed/{breed}/{breed2}/images
@@ -228,6 +239,8 @@ Get random image from a sub breed.
 #### /breed/{breed}/{breed2}/images/random/5
 
 Get 5 random images from a sub breed.
+
+Returns unique images in random order, capped at 1,000 and at the number of images the sub-breed has.
 
 ## Understanding Sub-Breeds
 
@@ -269,7 +282,16 @@ The API returns different error messages for different scenarios:
 }
 ```
 
-**Invalid sub-breed for valid breed** (404):
+**Invalid sub-breed for valid breed** (404), e.g. `/breed/hound/xyz/images`:
+```json
+{
+  "status": "error",
+  "message": "Breed not found (sub breed does not exist)",
+  "code": 404
+}
+```
+
+**Random sub-breed requested for a breed with no sub-breeds** (404), e.g. `/breed/beagle/list/random`:
 ```json
 {
   "status": "error",
@@ -291,21 +313,22 @@ The API returns different error messages for different scenarios:
 ```json
 {
   "status": "error",
-  "message": "No route found for \"GET http://dog.ceo/api/...\""",
+  "message": "Not found",
   "code": 404
 }
 ```
-
 ### Important Notes
 
-- **Breed names are case-sensitive**: Use lowercase only. `hound` works, `Hound` returns 404.
-- **Number parameters are permissive**: Non-numeric values, zero, and negative numbers all default to 1 image (no error).
-- **Random image count limits differ by implementation**: Production Rust caps random image count endpoints at 1,000. The PHP implementation in this repository caps `/breeds/image/random/{amount}` at 50.
+- **Breed names are case-insensitive**: The API accepts any letter case (`hound`, `Hound` and `HOUND` all work). Responses always use lowercase names. Use lowercase in requests anyway, because cached responses are stored per URL. Breed and sub-breed names may only contain the letters a–z; anything else returns 404.
+- **Number parameters are permissive**: Non-numeric values, zero, and negative numbers all default to 1 (no error). Only plain digits are accepted, so a value with a sign such as `+5` is also treated as invalid.
+- **Random count limits**: Random image count endpoints are capped at 1,000. Random breed and sub-breed lists are capped at the number of breeds or sub-breeds available.
 - **No pagination**: Endpoints like `/breed/{breed}/images` return all images at once (can be hundreds).
 
 ## Beta/Unfinished Endpoints
 
 These endpoints might change in the future...
+
+**These are not currently supported.** Don't rely on them: depending on the URL, the API returns a 404 or treats `alt` as an invalid count and returns a single image URL without alt text.
 
 ### Alt tags (beta)
 
@@ -329,3 +352,5 @@ https://dog.ceo/api/breed/hound/afghan/images/random/alt
 ### XML Responses (beta, unfinished)
 
 Add 'Content-Type' request header containing 'application/xml' to any endpoint.
+
+The API currently ignores this header and always returns JSON.
