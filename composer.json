@@ -8,11 +8,11 @@
         "ext-mbstring": "*",
         "guzzlehttp/guzzle": "^8",
         "lastguest/murmurhash": "^2.1",
-        "symfony/console": "^8.1",
-        "symfony/flex": "^2.4",
-        "symfony/framework-bundle": "^8.1",
-        "symfony/runtime": "^8.1",
-        "symfony/yaml": "^8.1"
+        "symfony/console": "^8",
+        "symfony/flex": "^2",
+        "symfony/framework-bundle": "^8",
+        "symfony/runtime": "^8",
+        "symfony/yaml": "^8"
     },
     "config": {
         "preferred-install": {
