@@ -4,10 +4,16 @@ namespace App\Controller;
 
 use App\Util\BreedUtil;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 class MainController extends AbstractController
 {
+    private const MAX_MULTI_BREED_QUERY_BYTES = 32768;
+    private const MAX_MULTI_BREED_VALUES = 256;
+
     protected BreedUtil $breedUtil;
 
     public function __construct(BreedUtil $breedUtil)
@@ -85,6 +91,29 @@ class MainController extends AbstractController
     public function getAllSubBreeds(string $breed): ?object
     {
         return $this->breedUtil->getAllSubBreeds($breed)->getResponseWithCacheHeaders();
+    }
+
+    #[Route('/breeds/list/subbreeds', methods: ['GET', 'HEAD'])]
+    #[Route('/api/breeds/list/subbreeds', methods: ['GET', 'HEAD'])]
+    public function getMultipleSubBreeds(Request $request): JsonResponse
+    {
+        $queryString = $request->server->get('QUERY_STRING');
+
+        try {
+            $breeds = $this->parseMultipleBreedsQuery(
+                is_string($queryString) ? $queryString : null
+            );
+        } catch (\InvalidArgumentException $exception) {
+            return $this->badRequest($exception->getMessage());
+        }
+
+        if ($breeds === [] || in_array('', $breeds, true)) {
+            return $this->badRequest(
+                "Query parameter 'breeds' is required and each value must be nonempty"
+            );
+        }
+
+        return $this->breedUtil->getMultipleSubBreeds($breeds)->getResponseWithCacheHeaders();
     }
 
     #[Route('/breed/{breed}/list/random', methods: ['GET', 'HEAD'])]
@@ -183,5 +212,45 @@ class MainController extends AbstractController
     public function subText(string $breed1, string $breed2): ?object
     {
         return $this->breedUtil->subText($breed1, $breed2)->getResponseWithCacheHeaders();
+    }
+
+    /**
+     * Reads repeated breeds values from a URL-encoded query string.
+     *
+     * @return list<string>
+     */
+    private function parseMultipleBreedsQuery(?string $query): array
+    {
+        if (strlen($query ?? '') > self::MAX_MULTI_BREED_QUERY_BYTES) {
+            throw new \InvalidArgumentException('The query string exceeds the 32768-byte limit');
+        }
+
+        $breeds = [];
+        foreach (explode('&', $query ?? '') as $parameter) {
+            [$key, $value] = array_pad(explode('=', $parameter, 2), 2, '');
+            if (urldecode($key) !== 'breeds') {
+                continue;
+            }
+            if (count($breeds) === self::MAX_MULTI_BREED_VALUES) {
+                throw new \InvalidArgumentException('A maximum of 256 breed values may be requested');
+            }
+
+            $breeds[] = urldecode($value);
+        }
+
+        return $breeds;
+    }
+
+    private function badRequest(string $message): JsonResponse
+    {
+        $response = new JsonResponse([
+            'status'  => 'error',
+            'message' => $message,
+            'code'    => Response::HTTP_BAD_REQUEST,
+        ], Response::HTTP_BAD_REQUEST);
+        $response->headers->set('Access-Control-Allow-Origin', '*');
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
     }
 }

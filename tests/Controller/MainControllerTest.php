@@ -9,6 +9,7 @@ use App\Util\BreedUtil;
 use App\Util\MockApi;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\HttpFoundation\Request;
 
 // todo: assert error codes
 // todo: get all strings etc from mock api and breedutil
@@ -193,6 +194,81 @@ class MainControllerTest extends WebTestCase
         $status = $object->status;
         $this->assertEquals('error', $status);
         $this->assertEquals('Breed not found (main breed does not exist)', $message);
+    }
+
+    public function testGetMultipleSubBreeds(): void
+    {
+        $request = Request::create(
+            '/breeds/list/subbreeds?breeds=BULLTERRIER&breeds=affenpinscher'
+        );
+        $response = $this->controller->getMultipleSubBreeds($request);
+
+        $this->assertEquals(200, $response->getStatusCode());
+        $body = json_decode($response->getContent());
+        $this->assertEquals('success', $body->status);
+        $this->assertEquals([
+            'bullterrier'   => ['staffordshire'],
+            'affenpinscher' => [],
+        ], (array) $body->message);
+    }
+
+    public function testGetMultipleSubBreedsRejectsInvalidBreeds(): void
+    {
+        foreach (['notadog', 'bad-name', str_repeat('a', 65), '💥'] as $breed) {
+            $request = Request::create(
+                '/breeds/list/subbreeds?breeds='.rawurlencode($breed)
+            );
+            $response = $this->controller->getMultipleSubBreeds($request);
+
+            $this->assertEquals(404, $response->getStatusCode());
+            $this->assertEquals('error', json_decode($response->getContent())->status);
+        }
+    }
+
+    public function testGetMultipleSubBreedsRejectsMissingOrEmptyBreeds(): void
+    {
+        foreach ([
+            '/breeds/list/subbreeds',
+            '/breeds/list/subbreeds?breeds=',
+            '/breeds/list/subbreeds?breeds=&breeds=bullterrier',
+            '/breeds/list/subbreeds?BREEDS=bullterrier',
+        ] as $uri) {
+            $response = $this->controller->getMultipleSubBreeds(Request::create($uri));
+
+            $this->assertEquals(400, $response->getStatusCode());
+            $this->assertEquals('error', json_decode($response->getContent())->status);
+        }
+    }
+
+    public function testGetMultipleSubBreedsEnforcesQueryLimits(): void
+    {
+        $tooManyBreeds = str_repeat('breeds=bullterrier&', 256).'breeds=bullterrier';
+        $tooLongQuery = 'breeds=bullterrier&x='.str_repeat('x', 32768);
+
+        foreach ([$tooManyBreeds, $tooLongQuery] as $query) {
+            $response = $this->controller->getMultipleSubBreeds(
+                Request::create('/breeds/list/subbreeds?'.$query)
+            );
+
+            $this->assertEquals(400, $response->getStatusCode());
+            $this->assertEquals('error', json_decode($response->getContent())->status);
+        }
+    }
+
+    public function testGetMultipleSubBreedsAcceptsQueryLimits(): void
+    {
+        $atValueLimit = implode('&', array_fill(0, 256, 'breeds=bullterrier'));
+        $lengthPrefix = 'breeds=bullterrier&x=';
+        $atByteLimit = $lengthPrefix.str_repeat('x', 32768 - strlen($lengthPrefix));
+
+        foreach ([$atValueLimit, $atByteLimit] as $query) {
+            $response = $this->controller->getMultipleSubBreeds(
+                Request::create('/breeds/list/subbreeds?'.$query)
+            );
+
+            $this->assertEquals(200, $response->getStatusCode());
+            $this->assertEquals('success', json_decode($response->getContent())->status);
+        }
     }
 
     public function testGetAllSubBreedsRandomSingle(): void

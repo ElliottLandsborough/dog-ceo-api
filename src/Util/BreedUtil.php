@@ -251,6 +251,46 @@ class BreedUtil
         return $this;
     }
 
+    /**
+     * List sub-breeds for multiple main breeds.
+     *
+     * @param list<string> $breeds The main breeds
+     *
+     * @return BreedUtil $this
+     */
+    public function getMultipleSubBreeds(array $breeds): ?self
+    {
+        $allBreedsResponse = $this->getAllBreeds()->arrayResponse();
+        if ($allBreedsResponse->status !== 'success') {
+            return $this;
+        }
+
+        $allBreeds = (array) $allBreedsResponse->message;
+        $subBreedsByBreed = [];
+        foreach ($breeds as $breed) {
+            $normalizedBreed = strtolower($breed);
+            if (
+                strlen($normalizedBreed) > 64
+                || preg_match('/\A[a-z]+\z/', $normalizedBreed) !== 1
+                || !array_key_exists($normalizedBreed, $allBreeds)
+            ) {
+                return $this->setNotFoundResponse(
+                    "Breed '$breed' not found (main breed does not exist or is invalid)"
+                );
+            }
+
+            $subBreedsByBreed[$normalizedBreed] = (array) $allBreeds[$normalizedBreed];
+        }
+
+        $this->response = (object) [
+            'message' => (object) $subBreedsByBreed,
+            'status'  => 'success',
+        ];
+        $this->responseCode = Response::HTTP_OK;
+
+        return $this;
+    }
+
     public function getAllSubBreedsRandomSingle(string $breed): ?object
     {
         $message = (array) $this->getAllSubBreeds($breed)->arrayResponse()->message;
