@@ -25,9 +25,13 @@ class MainController extends AbstractController
 
     private function normalizeAmount(string $amount): int
     {
-        return preg_match('/\A[0-9]+\z/', $amount) === 1 && (int) $amount > 0
-            ? (int) $amount
-            : 1;
+        if (preg_match('/\A[0-9]+\z/', $amount) !== 1) {
+            return 1;
+        }
+
+        $count = filter_var(ltrim($amount, '0'), FILTER_VALIDATE_INT);
+
+        return is_int($count) && $count > 0 ? $count : 1;
     }
 
     #[Route('/breeds/list/all', methods: ['GET', 'HEAD'])]
@@ -113,6 +117,12 @@ class MainController extends AbstractController
         return $this->breedUtil->getRandomTopLevelImage($breed)->getResponse();
     }
 
+    #[Route('/breed/corgi/pembroke/images/random', methods: ['GET', 'HEAD'], priority: 10)]
+    public function getRandomCorgiPembrokeImage(): ?object
+    {
+        return $this->breedUtil->getRandomTopLevelImage('pembroke')->getResponse();
+    }
+
     #[Route('/breed/{breed}/images/random/{amount}', methods: ['GET', 'HEAD'])]
     #[Route('/api/breed/{breed}/images/random/{amount}', methods: ['GET', 'HEAD'])]
     public function getRandomTopLevelImages(string $breed, string $amount): ?object
@@ -174,5 +184,4 @@ class MainController extends AbstractController
     {
         return $this->breedUtil->subText($breed1, $breed2)->getResponseWithCacheHeaders();
     }
-
 }

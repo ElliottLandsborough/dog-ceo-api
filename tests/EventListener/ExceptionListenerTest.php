@@ -52,5 +52,6 @@ class ExceptionListenerTest extends TestCase
         $content = json_decode($response->getContent());
         $this->assertSame(404, $content->code);
         $this->assertSame('Not found', $content->message);
+        $this->assertStringContainsString('no-store', $response->headers->get('cache-control'));
     }
 }

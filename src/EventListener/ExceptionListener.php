@@ -34,6 +34,7 @@ class ExceptionListener
 
         $response->headers->set('Content-Type', 'application/json');
         $response->headers->set('Access-Control-Allow-Origin', '*');
+        $response->headers->set('Cache-Control', 'no-store');
 
         // shorten output...
         if (strlen($message) > 128) {

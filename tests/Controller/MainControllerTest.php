@@ -565,6 +565,14 @@ class MainControllerTest extends WebTestCase
         $r = $this->controller->getRandomImages('0');
         $message = json_decode($r->getContent())->message;
         $this->assertCount(1, $message);
+
+        $r = $this->controller->getRandomImages('0002');
+        $message = json_decode($r->getContent())->message;
+        $this->assertCount(2, $message);
+
+        $r = $this->controller->getRandomImages('999999999999999999999999999999999999');
+        $message = json_decode($r->getContent())->message;
+        $this->assertCount(1, $message);
     }
 
     public function testmainText(): void
@@ -664,4 +672,13 @@ class MainControllerTest extends WebTestCase
         $this->assertSame('Breed not found (main breed does not exist)', $content->message);
     }
 
+    public function testCorgiPembrokeCompatibilityRouteUsesMainBreedImageResponse(): void
+    {
+        $response = $this->controller->getRandomCorgiPembrokeImage();
+        $content = json_decode($response->getContent());
+
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame('error', $content->status);
+        $this->assertSame('Breed not found (main breed does not exist)', $content->message);
+    }
 }

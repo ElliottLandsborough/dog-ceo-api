@@ -636,7 +636,10 @@ class BreedUtil
      */
     public function getResponse(): ?object
     {
-        return $this->jsonResponse();
+        $response = $this->jsonResponse();
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
     }
 
     /**
@@ -648,8 +651,10 @@ class BreedUtil
     {
         $response = $this->getResponse();
 
-        // cache on cloudflare for 6 hours, cache in browser for 30 minutes
-        $response->headers->set('Cache-Control', 's-maxage=21600, max-age=1800');
+        $response->headers->set(
+            'Cache-Control',
+            'public, max-age=300, s-maxage=600, stale-while-revalidate=30'
+        );
 
         return $response;
     }
@@ -740,5 +745,4 @@ class BreedUtil
 
         return $this;
     }
-
 }

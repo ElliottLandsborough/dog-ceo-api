@@ -49,7 +49,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals('success', json_decode($response->getContent())->status);
 
         $this->assertArrayHasKey('bullterrier', (array) json_decode($response->getContent())->message);
-
     }
 
     public function testGetAllTopLevelBreeds(): void
@@ -61,7 +60,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals('success', json_decode($response->getContent())->status);
 
         $this->assertContains('bullterrier', (array) json_decode($response->getContent())->message);
-
     }
 
     public function testGetAllSubBreeds(): void
@@ -93,7 +91,6 @@ class BreedUtilTest extends TestCase
         $response = $this->util->getTopLevelImages('DOESNOTEXIST')->getResponse();
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
-
     }
 
     public function testGetRandomTopLevelImage(): void
@@ -121,7 +118,6 @@ class BreedUtilTest extends TestCase
         $response = $this->util->getRandomTopLevelImages('DOESNOTEXIST', 3)->getResponse();
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
-
     }
 
     public function testGetSubLevelImages(): void
@@ -140,7 +136,6 @@ class BreedUtilTest extends TestCase
         $response = $this->util->getSubLevelImages('bullterrier', 'DOESNOTEXIST')->getResponse();
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
-
     }
 
     public function testGetRandomSubLevelImages(): void
@@ -159,7 +154,6 @@ class BreedUtilTest extends TestCase
         $response = $this->util->getRandomSubLevelImages('bullterrier', 'DOESNOTEXIST', 3)->getResponse();
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
-
     }
 
     public function testGetRandomImage(): void
@@ -169,7 +163,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals('success', json_decode($response->getContent())->status);
         $string = 'https://images.dog.ceo';
         $this->assertEquals($string, substr(json_decode($response->getContent())->message, 0, strlen($string)));
-
     }
 
     public function testGetRandomImages(): void
@@ -195,7 +188,6 @@ class BreedUtilTest extends TestCase
         );
         $string = 'https://images.dog.ceo';
         $this->assertEquals($string, substr(json_decode($response->getContent())->message[0], 0, strlen($string)));
-
     }
 
     public function testGetmainText(): void
@@ -209,7 +201,6 @@ class BreedUtilTest extends TestCase
         $response = $this->util->mainText('DOESNOTEXIST')->getResponse();
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
-
     }
 
     public function testGetSubText(): void
@@ -227,7 +218,6 @@ class BreedUtilTest extends TestCase
         $response = $this->util->subText('bullterrier', 'DOESNOTEXIST')->getResponse();
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
-
     }
 
     public function testGetAllBreedsRandomSingle(): void
@@ -335,6 +325,7 @@ class BreedUtilTest extends TestCase
         $response = $this->util->getRandomSubLevelImage('bullterrier', 'staffordshire')->getResponse();
         $this->assertEquals(200, $response->getStatusCode());
         $this->assertEquals('success', json_decode($response->getContent())->status);
+        $this->assertStringContainsString('no-store', $response->headers->get('cache-control'));
         $string = 'https://images.dog.ceo';
         $this->assertEquals($string, substr(json_decode($response->getContent())->message, 0, strlen($string)));
 
@@ -354,8 +345,10 @@ class BreedUtilTest extends TestCase
 
         $result = $this->invokeMethod($this->util, 'getResponseWithCacheHeaders');
         $this->assertEquals('application/json', $result->headers->get('content-type'));
-        $this->assertEquals('max-age=1800, s-maxage=21600', $result->headers->get('cache-control'));
-
+        $this->assertEquals(
+            'max-age=300, public, s-maxage=600, stale-while-revalidate=30',
+            $result->headers->get('cache-control')
+        );
     }
 
     public function testRandomItemsFromArray(): void
