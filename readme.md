@@ -39,7 +39,7 @@
 - composer
 - run `make build; make install; make test;` for unit tests
 
-Not sure that the yaml module is actually require below:
+Not sure that the yaml module is actually required below:
 
 ```bash
 $ composer check-platform-reqs

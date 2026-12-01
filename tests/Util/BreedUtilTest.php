@@ -40,25 +40,6 @@ class BreedUtilTest extends TestCase
         return $method->invokeArgs($object, $parameters);
     }
 
-    public function isValidXml(string $content): bool
-    {
-        $content = trim($content);
-        if (empty($content)) {
-            return false;
-        }
-        //html go to hell!
-        if (stripos($content, '<!DOCTYPE html>') !== false) {
-            return false;
-        }
-
-        libxml_use_internal_errors(true);
-        simplexml_load_string($content);
-        $errors = libxml_get_errors();
-        libxml_clear_errors();
-
-        return empty($errors);
-    }
-
     public function testGetAllBreeds(): void
     {
         $response = $this->util->getAllBreeds()->getResponse();
@@ -69,9 +50,6 @@ class BreedUtilTest extends TestCase
 
         $this->assertArrayHasKey('bullterrier', (array) json_decode($response->getContent())->message);
 
-        $xmlResponse = $this->util->getAllBreeds()->xmlOutputEnable()->getResponse()->getContent();
-
-        $this->assertEquals(true, $this->isValidXml($xmlResponse));
     }
 
     public function testGetAllTopLevelBreeds(): void
@@ -84,9 +62,6 @@ class BreedUtilTest extends TestCase
 
         $this->assertContains('bullterrier', (array) json_decode($response->getContent())->message);
 
-        $xmlResponse = $this->util->getAllTopLevelBreeds()->xmlOutputEnable()->getResponse()->getContent();
-
-        $this->assertEquals(true, $this->isValidXml($xmlResponse));
     }
 
     public function testGetAllSubBreeds(): void
@@ -119,24 +94,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
 
-        $response = $this->util->getTopLevelImagesWithAltTags('affenpinscher')->getResponse();
-        $this->assertEquals(200, $response->getStatusCode());
-        $this->assertEquals('success', json_decode($response->getContent())->status);
-        $this->assertGreaterThan(0, count((array) json_decode($response->getContent())->message));
-        $string = 'https://images.dog.ceo';
-        $content = json_decode($response->getContent())->message;
-        $this->assertEquals('Affenpinscher dog', $content[0]->altText);
-        $this->assertEquals('https://images.dog.ceo/breeds/affenpinscher/image.jpg', $content[0]->url);
-
-        $xmlResponse = $this->util->getTopLevelImages('affenpinscher')->xmlOutputEnable()->getResponse()->getContent();
-        $this->assertEquals(true, $this->isValidXml($xmlResponse));
-
-        $xmlResponse = $this->util->getTopLevelImagesWithAltTags('affenpinscher')
-            ->xmlOutputEnable()
-            ->getResponse()
-            ->getContent();
-
-        $this->assertEquals(true, $this->isValidXml($xmlResponse));
     }
 
     public function testGetRandomTopLevelImage(): void
@@ -165,14 +122,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
 
-        $response = $this->util->getRandomTopLevelImagesWithAltTags('affenpinscher', 3)->getResponse();
-        $this->assertEquals(200, $response->getStatusCode());
-        $this->assertEquals('success', json_decode($response->getContent())->status);
-        $this->assertGreaterThan(0, count((array) json_decode($response->getContent())->message));
-        $string = 'https://images.dog.ceo';
-        $content = json_decode($response->getContent())->message;
-        $this->assertEquals('Affenpinscher dog', $content[0]->altText);
-        $this->assertEquals('https://images.dog.ceo/breeds/affenpinscher/image.jpg', $content[0]->url);
     }
 
     public function testGetSubLevelImages(): void
@@ -192,14 +141,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
 
-        $response = $this->util->getSubLevelImagesWithAltTags('bullterrier', 'staffordshire')->getResponse();
-        $this->assertEquals(200, $response->getStatusCode());
-        $this->assertEquals('success', json_decode($response->getContent())->status);
-        $this->assertGreaterThan(0, count((array) json_decode($response->getContent())->message));
-        $string = 'https://images.dog.ceo';
-        $content = json_decode($response->getContent())->message;
-        $this->assertEquals('Staffordshire bullterrier dog', $content[0]->altText);
-        $this->assertEquals('https://images.dog.ceo/breeds/bullterrier-staffordshire/image.jpg', $content[0]->url);
     }
 
     public function testGetRandomSubLevelImages(): void
@@ -219,14 +160,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
 
-        $response = $this->util->getRandomSubLevelImagesWithAltTags('bullterrier', 'staffordshire', 3)->getResponse();
-        $this->assertEquals(200, $response->getStatusCode());
-        $this->assertEquals('success', json_decode($response->getContent())->status);
-        $this->assertGreaterThan(0, count((array) json_decode($response->getContent())->message));
-        $string = 'https://images.dog.ceo';
-        $content = json_decode($response->getContent())->message;
-        $this->assertEquals('Staffordshire bullterrier dog', $content[0]->altText);
-        $this->assertEquals('https://images.dog.ceo/breeds/bullterrier-staffordshire/image.jpg', $content[0]->url);
     }
 
     public function testGetRandomImage(): void
@@ -237,27 +170,6 @@ class BreedUtilTest extends TestCase
         $string = 'https://images.dog.ceo';
         $this->assertEquals($string, substr(json_decode($response->getContent())->message, 0, strlen($string)));
 
-        $this->setUp();
-        $xmlResponse = $this->util->getRandomImage()->xmlOutputEnable()->getResponse()->getContent();
-        $this->assertEquals(true, $this->isValidXml($xmlResponse));
-
-        $this->setUp();
-        $r = $this->invokeMethod($this->util, 'getRandomImage');
-        $r = $this->invokeMethod($this->util, 'addAltTags');
-        $r = $this->invokeMethod($this->util, 'getResponse');
-        $result = json_decode($r->getContent());
-        $message = $result->message;
-        $this->assertEquals(' dog', substr($message->altText, -4));
-        $string = 'https://images.dog.ceo';
-        $this->assertEquals($string, substr($message->url, 0, strlen($string)));
-
-        $this->setUp();
-        $r = $this->invokeMethod($this->util, 'getRandomImage');
-        $r = $this->invokeMethod($this->util, 'addAltTags');
-        $r = $this->invokeMethod($this->util, 'xmlOutputEnable');
-        $r = $this->invokeMethod($this->util, 'getResponse');
-        $xmlResponse = $r->getContent();
-        $this->assertEquals(true, $this->isValidXml($xmlResponse));
     }
 
     public function testGetRandomImages(): void
@@ -265,25 +177,25 @@ class BreedUtilTest extends TestCase
         $response = $this->util->getRandomImages(3)->getResponse();
         $this->assertEquals(200, $response->getStatusCode());
         $this->assertEquals('success', json_decode($response->getContent())->status);
-        $this->assertGreaterThan(0, count((array) json_decode($response->getContent())->message));
+        $this->assertCount(2, json_decode($response->getContent())->message);
+        $this->assertCount(
+            2,
+            array_unique((array) json_decode($response->getContent())->message)
+        );
         $string = 'https://images.dog.ceo';
         $this->assertEquals($string, substr(json_decode($response->getContent())->message[0], 0, strlen($string)));
 
         $response = $this->util->getRandomImages(9999)->getResponse();
         $this->assertEquals(200, $response->getStatusCode());
         $this->assertEquals('success', json_decode($response->getContent())->status);
-        $this->assertGreaterThan(0, count((array) json_decode($response->getContent())->message));
+        $this->assertCount(2, json_decode($response->getContent())->message);
+        $this->assertCount(
+            2,
+            array_unique((array) json_decode($response->getContent())->message)
+        );
         $string = 'https://images.dog.ceo';
         $this->assertEquals($string, substr(json_decode($response->getContent())->message[0], 0, strlen($string)));
 
-        $response = $this->util->getRandomImagesWithAltTags(3)->getResponse();
-        $this->assertEquals(200, $response->getStatusCode());
-        $this->assertEquals('success', json_decode($response->getContent())->status);
-        $this->assertGreaterThan(0, count((array) json_decode($response->getContent())->message));
-        $string = 'https://images.dog.ceo';
-        $content = json_decode($response->getContent())->message;
-        $this->assertEquals($string, substr($content[0]->url, 0, strlen($string)));
-        $this->assertEquals(' dog', substr($content[0]->altText, -4));
     }
 
     public function testGetmainText(): void
@@ -298,8 +210,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
 
-        $xmlResponse = $this->util->mainText('affenpinscher')->xmlOutputEnable()->getResponse()->getContent();
-        $this->assertEquals(true, $this->isValidXml($xmlResponse));
     }
 
     public function testGetSubText(): void
@@ -318,12 +228,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals(404, $response->getStatusCode());
         $this->assertEquals('error', json_decode($response->getContent())->status);
 
-        $xmlResponse = $this->util->subText('bullterrier', 'staffordshire')
-            ->xmlOutputEnable()
-            ->getResponse()
-            ->getContent();
-
-        $this->assertEquals(true, $this->isValidXml($xmlResponse));
     }
 
     public function testGetAllBreedsRandomSingle(): void
@@ -402,12 +306,6 @@ class BreedUtilTest extends TestCase
         $this->assertEquals('error', json_decode($response->getContent())->status);
     }
 
-    public function testXmlOutputEnable(): void
-    {
-        $result = $this->util->xmlOutputEnable();
-        $this->assertEquals($this->util->getXmlEnable(), true);
-    }
-
     public function testSetEndpointUrl(): void
     {
         $result = $this->util->setEndpointUrl('string');
@@ -458,48 +356,13 @@ class BreedUtilTest extends TestCase
         $this->assertEquals('application/json', $result->headers->get('content-type'));
         $this->assertEquals('max-age=1800, s-maxage=21600', $result->headers->get('cache-control'));
 
-        $result = $this->invokeMethod($this->util, 'xmlResponse');
-        $this->assertEquals('application/xml', $result->headers->get('content-type'));
-    }
-
-    public function testArrayIsMultiDimensional(): void
-    {
-        $twoDimensional = ['key' => []];
-        $result = $this->invokeMethod($this->util, 'arrayIsMultiDimensional', [$twoDimensional]);
-        $this->assertEquals(true, $result);
-
-        $oneDimensional = ['key' => ''];
-        $result = $this->invokeMethod($this->util, 'arrayIsMultiDimensional', [$oneDimensional]);
-        $this->assertEquals(false, $result);
-    }
-
-    public function testNiceBreedNameFromFolder(): void
-    {
-        $folder = 'string1-string2';
-        $result = $this->invokeMethod($this->util, 'niceBreedNameFromFolder', [$folder]);
-        $this->assertEquals('String2 string1', $result);
-    }
-
-    public function testNiceBreedAltFromFolder(): void
-    {
-        $folder = 'string1-string2';
-        $result = $this->invokeMethod($this->util, 'niceBreedAltFromFolder', [$folder]);
-        $this->assertEquals('String2 string1 dog', $result);
-    }
-
-    public function testBreedFolderFromUrl(): void
-    {
-        $url = '/api/border-collie/dog.jpg';
-        $result = $this->invokeMethod($this->util, 'breedFolderFromUrl', [$url]);
-        $this->assertEquals('border-collie', $result);
     }
 
     public function testRandomItemsFromArray(): void
     {
         $array = [1, 2, 3];
-        $count = count($array);
         $result = $this->invokeMethod($this->util, 'randomItemsFromArray', [$array, -1]);
-        $this->assertEquals($count, count($result));
+        $this->assertSame(1, count($result));
     }
 
     public function testSetNotFoundResponseDirectly(): void

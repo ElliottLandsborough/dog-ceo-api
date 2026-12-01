@@ -7,6 +7,7 @@ namespace App\EventListener;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ExceptionListener
 {
@@ -14,11 +15,9 @@ class ExceptionListener
     {
         // You get the exception object from the received event
         $exception = $event->getThrowable();
-        $message = sprintf(
-            '%s with code: %s',
-            $exception->getMessage(),
-            $exception->getCode()
-        );
+        $message = $exception instanceof NotFoundHttpException
+            ? 'Not found'
+            : sprintf('%s with code: %s', $exception->getMessage(), $exception->getCode());
 
         // Customize your response object to display the exception details
         $response = new Response();

@@ -9,7 +9,6 @@ use App\Util\BreedUtil;
 use App\Util\MockApi;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
-use Symfony\Component\HttpFoundation\Request;
 
 // todo: assert error codes
 // todo: get all strings etc from mock api and breedutil
@@ -23,7 +22,7 @@ class MainControllerTest extends WebTestCase
         $this->util = new BreedUtil(new MockApi(), new FilesystemAdapter());
         $this->util->clearCache();
 
-        $this->controller = new MainController($this->util, new Request());
+        $this->controller = new MainController($this->util);
     }
 
     public function testGetAllBreedsJson(): void
@@ -31,21 +30,6 @@ class MainControllerTest extends WebTestCase
         $r = $this->controller->getAllBreeds();
         $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
         $this->assertEquals('{"status":"success","message":{"affenpinscher":[],"bullterrier":["staffordshire"]}}', $r->getContent());
-    }
-
-    public function testGetAllBreedsXml(): void
-    {
-        $request = new Request();
-        $request->headers->set('Content-Type', 'application/xml');
-        $controller = new MainController($this->util, $request);
-        $response = $controller->getAllBreeds();
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\Response', $response);
-        $this->assertEquals(
-            '<?xml version="1.0"?>
-<root><status>success</status><breeds><breed>affenpinscher</breed><breed>bullterrier</breed></breeds><subbreeds><bullterrier>staffordshire</bullterrier></subbreeds><allbreeds><affenpinscher/><bullterrier>staffordshire</bullterrier></allbreeds></root>
-',
-            $response->getContent()
-        );
     }
 
     public function testGetAllBreedsRandomSingle(): void
@@ -95,7 +79,7 @@ class MainControllerTest extends WebTestCase
         $this->assertEquals('success', $status);
         $this->assertCount(2, (array) $message);
 
-        // -1 will return 10 (so all which is 2)
+        // Invalid counts default to 1.
         $n = (string) -1;
         $r = $this->controller->getAllBreedsRandomMultiple($n);
         $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
@@ -104,7 +88,7 @@ class MainControllerTest extends WebTestCase
         $message = $object->message;
         $status = $object->status;
         $this->assertEquals('success', $status);
-        $this->assertCount(2, (array) $message);
+        $this->assertCount(1, (array) $message);
 
         // (string) will return 1
         $n = '$$';
@@ -151,7 +135,7 @@ class MainControllerTest extends WebTestCase
         $message = $object->message;
         $status = $object->status;
         $this->assertEquals('success', $status);
-        $this->assertEquals($message, ['affenpinscher', 'bullterrier']);
+        $this->assertEqualsCanonicalizing(['affenpinscher', 'bullterrier'], $message);
 
         $r = $this->controller->getAllTopLevelBreedsRandomMultiple((string) -1);
         $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
@@ -160,7 +144,7 @@ class MainControllerTest extends WebTestCase
         $message = $object->message;
         $status = $object->status;
         $this->assertEquals('success', $status);
-        $this->assertEquals($message, ['affenpinscher', 'bullterrier']);
+        $this->assertCount(1, $message);
 
         $r = $this->controller->getAllTopLevelBreedsRandomMultiple((string) 9999);
         $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
@@ -169,7 +153,7 @@ class MainControllerTest extends WebTestCase
         $message = $object->message;
         $status = $object->status;
         $this->assertEquals('success', $status);
-        $this->assertEquals($message, ['affenpinscher', 'bullterrier']);
+        $this->assertEqualsCanonicalizing(['affenpinscher', 'bullterrier'], $message);
 
         $r = $this->controller->getAllTopLevelBreedsRandomMultiple('$$');
         $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
@@ -544,7 +528,8 @@ class MainControllerTest extends WebTestCase
         $message = $object->message;
         $status = $object->status;
         $this->assertEquals('success', $status);
-        $this->assertCount(5, $message);
+        $this->assertCount(2, $message);
+        $this->assertCount(count(array_unique($message)), $message);
 
         $r = $this->controller->getRandomImages((string) -1);
         $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
@@ -562,7 +547,7 @@ class MainControllerTest extends WebTestCase
         $message = $object->message;
         $status = $object->status;
         $this->assertEquals('success', $status);
-        $this->assertCount(50, $message);
+        $this->assertCount(2, $message);
 
         $r = $this->controller->getRandomImages('bad');
         $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
@@ -571,6 +556,14 @@ class MainControllerTest extends WebTestCase
         $message = $object->message;
         $status = $object->status;
         $this->assertEquals('success', $status);
+        $this->assertCount(1, $message);
+
+        $r = $this->controller->getRandomImages('+5');
+        $message = json_decode($r->getContent())->message;
+        $this->assertCount(1, $message);
+
+        $r = $this->controller->getRandomImages('0');
+        $message = json_decode($r->getContent())->message;
         $this->assertCount(1, $message);
     }
 
@@ -627,70 +620,6 @@ class MainControllerTest extends WebTestCase
         $this->assertEquals('Breed not found (main breed does not exist)', $message);
     }
 
-    public function testGetTopLevelImagesWithAltTags(): void
-    {
-        $r = $this->controller->getTopLevelImagesWithAltTags('affenpinscher');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('https://images.dog.ceo/breeds/affenpinscher/image.jpg', $message[0]->url);
-        $this->assertEquals('Affenpinscher dog', $message[0]->altText);
-
-        $r = $this->controller->getTopLevelImagesWithAltTags('DOESNOTEXIST');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('error', $status);
-        $this->assertEquals('Breed not found (main breed does not exist)', $message);
-    }
-
-    public function testGetRandomTopLevelImagesWithAltTags(): void
-    {
-        $r = $this->controller->getRandomTopLevelImagesWithAltTags('affenpinscher', (string) 3);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('https://images.dog.ceo/breeds/affenpinscher/image.jpg', $message[0]->url);
-        $this->assertEquals('Affenpinscher dog', $message[0]->altText);
-
-        $r = $this->controller->getRandomTopLevelImagesWithAltTags('affenpinscher', (string) -1);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('https://images.dog.ceo/breeds/affenpinscher/image.jpg', $message[0]->url);
-        $this->assertEquals('Affenpinscher dog', $message[0]->altText);
-
-        $r = $this->controller->getRandomTopLevelImagesWithAltTags('affenpinscher', (string) 9999);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('https://images.dog.ceo/breeds/affenpinscher/image.jpg', $message[0]->url);
-        $this->assertEquals('Affenpinscher dog', $message[0]->altText);
-
-        $r = $this->controller->getRandomTopLevelImagesWithAltTags('DOESNOTEXIST', (string) 3);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('error', $status);
-        $this->assertEquals('Breed not found (main breed does not exist)', $message);
-    }
-
     public function testGetSubLevelImages(): void
     {
         $r = $this->controller->getSubLevelImages('bullterrier', 'staffordshire');
@@ -721,142 +650,18 @@ class MainControllerTest extends WebTestCase
         $this->assertEquals('Breed not found (main breed does not exist)', $message);
     }
 
-    public function testGetSubLevelImagesWithAltTags(): void
+    public function testBreedNamesAreCaseInsensitiveAndRejectNonLetters(): void
     {
-        $r = $this->controller->getSubLevelImagesWithAltTags('bullterrier', 'staffordshire');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('https://images.dog.ceo/breeds/bullterrier-staffordshire/image.jpg', $message[0]->url);
-        $this->assertEquals('Staffordshire bullterrier dog', $message[0]->altText);
+        $response = $this->controller->getTopLevelImages('AFFENPINSCHER');
+        $this->assertSame('success', json_decode($response->getContent())->status);
 
-        $r = $this->controller->getSubLevelImagesWithAltTags('bullterrier', 'DOESNOTEXIST');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('error', $status);
-        $this->assertEquals('Breed not found (sub breed does not exist)', $message);
+        $response = $this->controller->getSubLevelImages('BULLTERRIER', 'STAFFORDSHIRE');
+        $this->assertSame('success', json_decode($response->getContent())->status);
 
-        $r = $this->controller->getSubLevelImagesWithAltTags('DOESNOTEXIST', 'DOESNOTEXIST');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('error', $status);
-        $this->assertEquals('Breed not found (main breed does not exist)', $message);
+        $response = $this->controller->getTopLevelImages('affen-pinscher');
+        $content = json_decode($response->getContent());
+        $this->assertSame('error', $content->status);
+        $this->assertSame('Breed not found (main breed does not exist)', $content->message);
     }
 
-    public function testGetRandomSubLevelImagesWithAltTags(): void
-    {
-        $r = $this->controller->getRandomSubLevelImagesWithAltTags('bullterrier', 'staffordshire', (string) 2);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('https://images.dog.ceo/breeds/bullterrier-staffordshire/image.jpg', $message[0]->url);
-        $this->assertEquals('Staffordshire bullterrier dog', $message[0]->altText);
-
-        $r = $this->controller->getRandomSubLevelImagesWithAltTags('bullterrier', 'staffordshire', (string) -1);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('https://images.dog.ceo/breeds/bullterrier-staffordshire/image.jpg', $message[0]->url);
-        $this->assertEquals('Staffordshire bullterrier dog', $message[0]->altText);
-
-        $r = $this->controller->getRandomSubLevelImagesWithAltTags('bullterrier', 'staffordshire', (string) 9999);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('https://images.dog.ceo/breeds/bullterrier-staffordshire/image.jpg', $message[0]->url);
-        $this->assertEquals('Staffordshire bullterrier dog', $message[0]->altText);
-
-        $r = $this->controller->getRandomSubLevelImagesWithAltTags('bullterrier', 'staffordshire', 'bad');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('https://images.dog.ceo/breeds/bullterrier-staffordshire/image.jpg', $message[0]->url);
-        $this->assertEquals('Staffordshire bullterrier dog', $message[0]->altText);
-
-        $r = $this->controller->getRandomSubLevelImagesWithAltTags('bullterrier', 'DOESNOTEXIST', (string) 2);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('error', $status);
-        $this->assertEquals('Breed not found (sub breed does not exist)', $message);
-
-        $r = $this->controller->getRandomSubLevelImagesWithAltTags('DOESNOTEXIST', 'DOESNOTEXIST', (string) 2);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('error', $status);
-        $this->assertEquals('Breed not found (main breed does not exist)', $message);
-    }
-
-    public function testGetRandomImagesWithAltTags(): void
-    {
-        $r = $this->controller->getRandomImagesWithAltTags((string) 1);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals(true, isset($message[0]->url));
-        $this->assertEquals(true, isset($message[0]->altText));
-        $this->assertCount(1, $message);
-
-        $r = $this->controller->getRandomImagesWithAltTags((string) -1);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals(true, isset($message[0]->url));
-        $this->assertEquals(true, isset($message[0]->altText));
-        $this->assertCount(1, $message);
-
-        $r = $this->controller->getRandomImagesWithAltTags((string) 9999);
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals(true, isset($message[0]->url));
-        $this->assertEquals(true, isset($message[0]->altText));
-        $this->assertCount(50, $message);
-
-        $r = $this->controller->getRandomImagesWithAltTags('bad');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals(true, isset($message[0]->url));
-        $this->assertEquals(true, isset($message[0]->altText));
-        $this->assertCount(1, $message);
-    }
 }

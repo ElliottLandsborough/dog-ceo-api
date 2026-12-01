@@ -9,6 +9,7 @@ use Exception;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 class ExceptionListenerTest extends TestCase
@@ -38,5 +39,18 @@ class ExceptionListenerTest extends TestCase
         $object = json_decode($json);
 
         $this->assertEquals($expected, $object);
+    }
+
+    public function testNotFoundExceptionUsesStandardMessage(): void
+    {
+        $request = new Request();
+        $exception = new NotFoundHttpException('route detail');
+        $event = new ExceptionEvent(new TestKernel(), $request, HttpKernelInterface::MAIN_REQUEST, $exception);
+        $this->exceptionListener->onKernelException($event);
+
+        $response = $event->getResponse();
+        $content = json_decode($response->getContent());
+        $this->assertSame(404, $content->code);
+        $this->assertSame('Not found', $content->message);
     }
 }

@@ -4,22 +4,14 @@ namespace App\Controller;
 
 use App\Util\BreedUtil;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
 class MainController extends AbstractController
 {
     protected BreedUtil $breedUtil;
-    protected Request $request;
 
-    /**
-     * @param BreedUtil $breedUtil
-     * @param Request   $request
-     */
-    public function __construct(
-        BreedUtil $breedUtil,
-        Request $request
-    ) {
+    public function __construct(BreedUtil $breedUtil)
+    {
         // @codingStandardsIgnoreStart
         $endpointUrl = substr($_ENV['DOG_CEO_LAMBDA_URI'] ?? '', 0, 256);
         // @codingStandardsIgnoreEnd
@@ -29,11 +21,13 @@ class MainController extends AbstractController
         //var_dump($_ENV); exit(1);
 
         $this->breedUtil = $breedUtil->setEndpointUrl($endpointUrl);
+    }
 
-        // enable XML output if the header is set
-        if ($request->headers->get('content-type') === 'application/xml') {
-            $this->breedUtil->xmlOutputEnable();
-        }
+    private function normalizeAmount(string $amount): int
+    {
+        return preg_match('/\A[0-9]+\z/', $amount) === 1 && (int) $amount > 0
+            ? (int) $amount
+            : 1;
     }
 
     #[Route('/breeds/list/all', methods: ['GET', 'HEAD'])]
@@ -54,7 +48,7 @@ class MainController extends AbstractController
     #[Route('/api/breeds/list/all/random/{amount}', methods: ['GET', 'HEAD'])]
     public function getAllBreedsRandomMultiple(string $amount): ?object
     {
-        $amount = (int) $amount ?: 1;
+        $amount = $this->normalizeAmount($amount);
 
         return $this->breedUtil->getAllBreedsRandomMultiple($amount)->getResponse();
     }
@@ -77,7 +71,7 @@ class MainController extends AbstractController
     #[Route('/api/breeds/list/random/{amount}', methods: ['GET', 'HEAD'])]
     public function getAllTopLevelBreedsRandomMultiple(string $amount): ?object
     {
-        $amount = (int) $amount ?: 1;
+        $amount = $this->normalizeAmount($amount);
 
         return $this->breedUtil->getAllTopLevelBreedsRandomMultiple($amount)->getResponse();
     }
@@ -100,7 +94,7 @@ class MainController extends AbstractController
     #[Route('/api/breed/{breed}/list/random/{amount}', methods: ['GET', 'HEAD'])]
     public function getAllSubBreedsRandomMulti(string $breed, string $amount): ?object
     {
-        $amount = (int) $amount ?: 1;
+        $amount = $this->normalizeAmount($amount);
 
         return $this->breedUtil->getAllSubBreedsRandomMulti($breed, $amount)->getResponse();
     }
@@ -123,7 +117,7 @@ class MainController extends AbstractController
     #[Route('/api/breed/{breed}/images/random/{amount}', methods: ['GET', 'HEAD'])]
     public function getRandomTopLevelImages(string $breed, string $amount): ?object
     {
-        $amount = (int) $amount ?: 1;
+        $amount = $this->normalizeAmount($amount);
 
         return $this->breedUtil->getRandomTopLevelImages($breed, $amount)->getResponse();
     }
@@ -146,7 +140,7 @@ class MainController extends AbstractController
     #[Route('/api/breed/{breed1}/{breed2}/images/random/{amount}', methods: ['GET', 'HEAD'])]
     public function getRandomSubLevelImages(string $breed1, string $breed2, string $amount): ?object
     {
-        $amount = (int) $amount ?: 1;
+        $amount = $this->normalizeAmount($amount);
 
         return $this->breedUtil->getRandomSubLevelImages($breed1, $breed2, $amount)->getResponse();
     }
@@ -162,7 +156,7 @@ class MainController extends AbstractController
     #[Route('/api/breeds/image/random/{amount}', methods: ['GET', 'HEAD'])]
     public function getRandomImages(string $amount): ?object
     {
-        $amount = (int) $amount ?: 1;
+        $amount = $this->normalizeAmount($amount);
 
         return $this->breedUtil->getRandomImages($amount)->getResponse();
     }
@@ -181,44 +175,4 @@ class MainController extends AbstractController
         return $this->breedUtil->subText($breed1, $breed2)->getResponseWithCacheHeaders();
     }
 
-    #[Route('/breed/{breed}/images/alt', methods: ['GET', 'HEAD'])]
-    #[Route('/api/breed/{breed}/images/alt', methods: ['GET', 'HEAD'])]
-    public function getTopLevelImagesWithAltTags(string $breed): ?object
-    {
-        return $this->breedUtil->getTopLevelImagesWithAltTags($breed)->getResponseWithCacheHeaders();
-    }
-
-    #[Route('/breed/{breed}/images/random/{amount}/alt', methods: ['GET', 'HEAD'])]
-    #[Route('/api/breed/{breed}/images/random/{amount}/alt', methods: ['GET', 'HEAD'])]
-    public function getRandomTopLevelImagesWithAltTags(string $breed, string $amount): ?object
-    {
-        $amount = (int) $amount ?: 1;
-
-        return $this->breedUtil->getRandomTopLevelImagesWithAltTags($breed, $amount)->getResponse();
-    }
-
-    #[Route('/breed/{breed1}/{breed2}/images/alt', methods: ['GET', 'HEAD'])]
-    #[Route('/api/breed/{breed1}/{breed2}/images/alt', methods: ['GET', 'HEAD'])]
-    public function getSubLevelImagesWithAltTags(string $breed1, string $breed2): ?object
-    {
-        return $this->breedUtil->getSubLevelImagesWithAltTags($breed1, $breed2)->getResponseWithCacheHeaders();
-    }
-
-    #[Route('/breed/{breed1}/{breed2}/images/random/{amount}/alt', methods: ['GET', 'HEAD'])]
-    #[Route('/api/breed/{breed1}/{breed2}/images/random/{amount}/alt', methods: ['GET', 'HEAD'])]
-    public function getRandomSubLevelImagesWithAltTags(string $breed1, string $breed2, string $amount): ?object
-    {
-        $amount = (int) $amount ?: 1;
-
-        return $this->breedUtil->getRandomSubLevelImagesWithAltTags($breed1, $breed2, $amount)->getResponse();
-    }
-
-    #[Route('/breeds/image/random/{amount}/alt', methods: ['GET', 'HEAD'])]
-    #[Route('/api/breeds/image/random/{amount}/alt', methods: ['GET', 'HEAD'])]
-    public function getRandomImagesWithAltTags(string $amount): ?object
-    {
-        $amount = (int) $amount ?: 1;
-
-        return $this->breedUtil->getRandomImagesWithAltTags($amount)->getResponse();
-    }
 }
