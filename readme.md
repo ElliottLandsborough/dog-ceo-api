@@ -33,7 +33,7 @@
 
 ## Dependencies
 
-- PHP 8.4.1+ (CI and Docker use PHP 8.5)
+- PHP 8.4.1+ (CI and Docker use PHP 8.6)
 - Symfony 8
 - Composer
 - Run `composer check-platform-reqs` to verify required PHP extensions.

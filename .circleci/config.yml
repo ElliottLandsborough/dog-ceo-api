@@ -6,7 +6,7 @@ orbs:
 jobs:
   build:
     docker:
-      - image: cimg/php:8.5
+      - image: cimg/php:8.6
     steps:
       - checkout:
           method: blobless
