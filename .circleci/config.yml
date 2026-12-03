@@ -15,14 +15,29 @@ jobs:
           name: Verify PHP version
           command: php -v
 
+      # use the commit hash instead:
+      # git ls-remote https://github.com/krakjoe/pcov.git refs/pull/134/head
+      # f04029fa86ae58c6dfff8049de8433669dbf1394	refs/pull/134/head
+      #
+      # Pull the exact hash from the PR that fixes PCOV for PHP 8.6,
+      # as the latest version of PECL PCOV does not yet support PHP 8.6
       - run:
-          name: Install Xdebug
+          name: Install PCOV (patched for PHP 8.6)
           command: |
-            sudo pecl install xdebug
-            INI_DIR=$(php --ini | grep "Scan for additional" | sed -e "s|.*:\s*||")
-            echo "zend_extension=xdebug.so" | sudo tee "$INI_DIR/xdebug.ini"
-            echo "xdebug.mode=coverage"     | sudo tee -a "$INI_DIR/xdebug.ini"
-            php -m | grep -i xdebug
+            git init /tmp/pcov
+            cd /tmp/pcov
+            git remote add origin https://github.com/krakjoe/pcov.git
+            git fetch --depth 1 origin f04029fa86ae58c6dfff8049de8433669dbf1394
+            git checkout FETCH_HEAD
+            phpize
+            ./configure --enable-pcov
+            make -j"$(nproc)"
+            sudo make install
+
+            INI_DIR=$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')
+            sudo mkdir -p "$INI_DIR"
+            printf "extension=pcov.so\npcov.enabled=1\n" | sudo tee "$INI_DIR/pcov.ini"
+            php -m | grep -i pcov
 
       - run:
           name: Install Composer dependencies
