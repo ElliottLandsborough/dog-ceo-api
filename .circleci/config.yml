@@ -16,14 +16,21 @@ jobs:
           command: php -v
 
       - run:
-          name: Install PCOV
+          name: Install PCOV (patched for PHP 8.6)
           command: |
-            sudo pecl install pcov
-            # Enable it in the folder PHP scans for extra ini files
-            INI_DIR=$(php --ini | grep "Scan for additional" | sed -e "s|.*:\s*||")
-            echo "extension=pcov.so" | sudo tee "$INI_DIR/pcov.ini"
-            echo "pcov.enabled=1"    | sudo tee -a "$INI_DIR/pcov.ini"
-            php -m | grep -i pcov   # check that it loaded
+            git clone https://github.com/krakjoe/pcov.git /tmp/pcov
+            cd /tmp/pcov
+            git fetch origin pull/134/head:php86
+            git checkout php86
+            phpize
+            ./configure --enable-pcov
+            make -j"$(nproc)"
+            sudo make install
+
+            INI_DIR=$(php -r 'echo PHP_CONFIG_FILE_SCAN_DIR;')
+            sudo mkdir -p "$INI_DIR"
+            printf "extension=pcov.so\npcov.enabled=1\n" | sudo tee "$INI_DIR/pcov.ini"
+            php -m | grep -i pcov
 
       - run:
           name: Install Composer dependencies
