@@ -15,13 +15,20 @@ jobs:
           name: Verify PHP version
           command: php -v
 
+      # use the commit hash instead:
+      # git ls-remote https://github.com/krakjoe/pcov.git refs/pull/134/head
+      # f04029fa86ae58c6dfff8049de8433669dbf1394	refs/pull/134/head
+      #
+      # Pull the exact hash from the PR that fixes PCOV for PHP 8.6,
+      # as the latest version of PECL PCOV does not yet support PHP 8.6
       - run:
           name: Install PCOV (patched for PHP 8.6)
           command: |
-            git clone https://github.com/krakjoe/pcov.git /tmp/pcov
+            git init /tmp/pcov
             cd /tmp/pcov
-            git fetch origin pull/134/head:php86
-            git checkout php86
+            git remote add origin https://github.com/krakjoe/pcov.git
+            git fetch --depth 1 origin f04029fa86ae58c6dfff8049de8433669dbf1394
+            git checkout FETCH_HEAD
             phpize
             ./configure --enable-pcov
             make -j"$(nproc)"
