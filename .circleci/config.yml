@@ -16,16 +16,18 @@ jobs:
           command: php -v
 
       - run:
-          name: Install Composer dependencies
-          command: composer install --no-interaction --prefer-dist --optimize-autoloader
-
-      - run:
-          name: Install and enable PCOV
+          name: Install PCOV
           command: |
             sudo pecl install pcov
-            echo "extension=pcov.so" | sudo tee /usr/local/etc/php/conf.d/20-pcov.ini
-            echo "pcov.enabled=1" | sudo tee -a /usr/local/etc/php/conf.d/20-pcov.ini
-            php -m | grep pcov
+            # Enable it in the folder PHP scans for extra ini files
+            INI_DIR=$(php --ini | grep "Scan for additional" | sed -e "s|.*:\s*||")
+            echo "extension=pcov.so" | sudo tee "$INI_DIR/pcov.ini"
+            echo "pcov.enabled=1"    | sudo tee -a "$INI_DIR/pcov.ini"
+            php -m | grep -i pcov   # check that it loaded
+
+      - run:
+          name: Install Composer dependencies
+          command: composer install --no-interaction --prefer-dist --optimize-autoloader
 
       - run:
           name: Run tests
