@@ -166,8 +166,12 @@ List sub-breeds for multiple main breeds. Pass each breed as a repeated
 Requests accept up to 256 breed values and 32 KiB of query data.
 Missing or empty values return `400`; invalid or unknown breed names return `404`.
 Invalid-breed responses use a fixed message and include an `invalid_breed` field
-containing up to 50 lowercase ASCII letters from the rejected value. Other
-errors omit this field.
+with the rejected value as sent, percent-encoded: letters, digits and
+`-` `.` `_` `~` stay as they are, and every other byte becomes `%XX` (so
+`Pug Dog` is `Pug%20Dog`). Letter case is kept, and surrounding whitespace is
+trimmed first. The field is at most 50 characters and is only cut between whole
+characters, never mid-escape. Other errors omit this field. (The PHP version in
+this repo differs: it keeps only the letters, lowercased, up to 50 of them.)
 
 ```bash
 curl --get \
