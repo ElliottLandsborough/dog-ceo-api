@@ -221,28 +221,6 @@ Returns at most as many sub-breeds as the breed has, in random order. Returns 40
 curl 'https://dog.ceo/api/breed/hound/list/random/10'
 ```
 
-### Breed Information
-
-#### /breed/{breed}
-
-Get main breed info (data is incomplete, see content folder).
-
-Note: Most breeds return 404 with message "No info file for this breed exists". This is a known limitation.
-
-```bash
-curl 'https://dog.ceo/api/breed/affenpinscher'
-```
-
-#### /breed/{breed}/{breed2}
-
-Get sub breed info (data is incomplete, see content folder).
-
-Note: Most sub-breeds return 404 with message "No info file for this breed exists". This is a known limitation.
-
-```bash
-curl 'https://dog.ceo/api/breed/bullterrier/staffordshire'
-```
-
 ### Random Images
 
 #### /breeds/image/random
@@ -328,6 +306,72 @@ Returns unique images in random order, capped at 1,000 and at the number of imag
 curl 'https://dog.ceo/api/breed/hound/afghan/images/random/5'
 ```
 
+### API Stats
+
+#### /stats
+
+Live statistics for the API server: version, uptime, memory use, how many
+images and breeds are loaded, and hit counts since the server last started.
+Counts are kept in memory only and reset on every restart or deploy. Served by
+the Rust API that runs dog.ceo
+([dog-ceo-api-rust](https://github.com/ElliottLandsborough/dog-ceo-api-rust));
+the PHP version in this repo does not have it.
+
+```bash
+curl 'https://dog.ceo/api/stats'
+```
+
+Example response (shortened):
+
+```json
+{
+  "message": {
+    "version": "0.1.2",
+    "process_started_at_unix": 1798196046,
+    "uptime_seconds": 1289,
+    "uptime_human": "21m29s",
+    "memory": {
+      "rss_bytes": 15011840,
+      "rss_human": "14.3 MiB",
+      "peak_rss_bytes": 15011840,
+      "peak_rss_human": "14.3 MiB"
+    },
+    "data": { "images": 18348, "main_breeds": 112, "sub_breeds": 100 },
+    "requests": {
+      "total": 24514,
+      "per_second_avg": 19.02,
+      "by_status": { "2xx": 24311, "3xx": 0, "4xx": 203, "5xx": 0 },
+      "by_code": { "200": 24311, "404": 203 }
+    },
+    "endpoints": [
+      {
+        "endpoint": "/breeds/image/random",
+        "hits": 11959,
+        "statuses": { "200": 11959 }
+      },
+      {
+        "endpoint": "/breed/{breed}/images/random",
+        "hits": 10439,
+        "statuses": { "200": 10425, "404": 14 }
+      },
+      { "endpoint": "(unmatched)", "hits": 183, "statuses": { "404": 183 } }
+    ]
+  },
+  "status": "success"
+}
+```
+
+- `memory` is the server process's resident memory now and at its peak. It is
+  left out on systems that do not report it.
+- `endpoints` lists every route, including ones with no hits, busiest first.
+  Hits are counted per route pattern such as `/breed/{breed}/images`, not per
+  URL. Requests that match no route are counted under `(unmatched)`, which is
+  always last.
+- `statuses` splits an endpoint's hits by exact HTTP status code, leaving out
+  codes it has not returned. `requests.by_code` totals them across endpoints,
+  and `requests.by_status` groups them into classes.
+- `per_second_avg` is the average since the server started, not a current rate.
+
 ## Understanding Sub-Breeds
 
 Sub-breeds are variations within a main breed. Key behaviors:
@@ -386,16 +430,9 @@ The API returns different error messages for different scenarios:
 }
 ```
 
-**Missing breed info files** (404):
-```json
-{
-  "status": "error",
-  "message": "Breed not found (No info file for this breed exists)",
-  "code": 404
-}
-```
-
-**Invalid route/typo** (404):
+**Invalid route/typo** (404), e.g. `/breed/hound/random` (missing `/images`).
+There are no breed info endpoints, so `/breed/{breed}` and
+`/breed/{breed}/{breed2}` get this response too:
 ```json
 {
   "status": "error",
