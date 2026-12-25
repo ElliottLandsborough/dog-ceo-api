@@ -32,7 +32,6 @@ class BreedUtil
     protected string $mainHasNoSubBreeds = 'Breed not found (no sub breeds exist for this main breed)';
     protected string $mainBreedNotFound = 'Breed not found (main breed does not exist)';
     protected string $subBreedNotFound = 'Breed not found (sub breed does not exist)';
-    protected string $breedFileNotFound = 'Breed not found (No info file for this breed exists)';
 
     /**
      * Constructor.
@@ -746,68 +745,5 @@ class BreedUtil
     private function arrayResponse(): ?object
     {
         return $this->response;
-    }
-
-    /**
-     * Get the info text for a main breed.
-     *
-     * @param string $breed The main breed
-     *
-     * @return BreedUtil $this
-     */
-    public function mainText(string $breed): ?self
-    {
-        $breed = strtolower($breed);
-        if ($this->mainBreedExists($breed)) {
-            $suffix = "breed/$breed";
-
-            $url = $this->endpointUrl.$suffix;
-
-            $this->response = $this->cacheAndReturn($url, $this->cacheSeconds);
-
-            if ($this->response->status === 'error') {
-                $this->setNotFoundResponse($this->breedFileNotFound);
-            }
-
-            return $this;
-        }
-        $this->setNotFoundResponse($this->mainBreedNotFound);
-
-        return $this;
-    }
-
-    /**
-     * Get the info text for a sub breed.
-     *
-     * @param string $breed1 The main breed
-     * @param string $breed2 The sub breed
-     *
-     * @return BreedUtil $this
-     */
-    public function subText(string $breed1, string $breed2): ?self
-    {
-        $breed1 = strtolower($breed1);
-        $breed2 = strtolower($breed2);
-        if ($this->mainBreedExists($breed1)) {
-            if ($this->subBreedExists($breed1, $breed2)) {
-                $suffix = "breed/$breed1/$breed2";
-
-                $url = $this->endpointUrl.$suffix;
-
-                $this->response = $this->cacheAndReturn($url, $this->cacheSeconds);
-
-                if ($this->response->status === 'error') {
-                    $this->setNotFoundResponse($this->breedFileNotFound);
-                }
-
-                return $this;
-            }
-            $this->setNotFoundResponse($this->subBreedNotFound);
-
-            return $this;
-        }
-        $this->setNotFoundResponse($this->mainBreedNotFound);
-
-        return $this;
     }
 }

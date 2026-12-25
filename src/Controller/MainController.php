@@ -200,20 +200,6 @@ class MainController extends AbstractController
         return $this->breedUtil->getRandomImages($amount)->getResponse();
     }
 
-    #[Route('/breed/{breed}', methods: ['GET', 'HEAD'])]
-    #[Route('/api/breed/{breed}', methods: ['GET', 'HEAD'])]
-    public function mainText(string $breed): ?object
-    {
-        return $this->breedUtil->mainText($breed)->getResponseWithCacheHeaders();
-    }
-
-    #[Route('/breed/{breed1}/{breed2}', methods: ['GET', 'HEAD'])]
-    #[Route('/api/breed/{breed1}/{breed2}', methods: ['GET', 'HEAD'])]
-    public function subText(string $breed1, string $breed2): ?object
-    {
-        return $this->breedUtil->subText($breed1, $breed2)->getResponseWithCacheHeaders();
-    }
-
     /**
      * Reads repeated breeds values from a URL-encoded query string.
      *

@@ -669,59 +669,6 @@ class MainControllerTest extends WebTestCase
         $this->assertCount(1, $message);
     }
 
-    public function testmainText(): void
-    {
-        $r = $this->controller->mainText('affenpinscher');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = (object) $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('Affenpinscher', $message->name);
-        $this->assertEquals('Info text.', $message->info);
-
-        $r = $this->controller->mainText('DOESNOTEXIST');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('error', $status);
-        $this->assertEquals('Breed not found (main breed does not exist)', $message);
-    }
-
-    public function testSubText(): void
-    {
-        $r = $this->controller->subText('bullterrier', 'staffordshire');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = (object) $object->message;
-        $status = $object->status;
-        $this->assertEquals('success', $status);
-        $this->assertEquals('Staffordshire Bullterrier', $message->name);
-        $this->assertEquals('Info text.', $message->info);
-
-        $r = $this->controller->subText('bullterrier', 'DOESNOTEXIST');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('error', $status);
-        $this->assertEquals('Breed not found (sub breed does not exist)', $message);
-
-        $r = $this->controller->subText('DOESNOTEXIST', 'DOESNOTEXIST');
-        $this->assertInstanceOf('Symfony\Component\HttpFoundation\JsonResponse', $r);
-        $json = $r->getContent();
-        $object = json_decode($json);
-        $message = $object->message;
-        $status = $object->status;
-        $this->assertEquals('error', $status);
-        $this->assertEquals('Breed not found (main breed does not exist)', $message);
-    }
-
     public function testGetSubLevelImages(): void
     {
         $r = $this->controller->getSubLevelImages('bullterrier', 'staffordshire');
